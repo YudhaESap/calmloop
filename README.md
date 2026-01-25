@@ -45,3 +45,6 @@ Excluded:
 
 ## Notes
 This checkpoint emphasizes responsible system design and evaluability. Feature expansion and deployment are planned for later stages.
+
+## Run locally
+python3 main.py
