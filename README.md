@@ -1,6 +1,3 @@
-# calmloop
-AI wellness companion agent
-
 # CalmLoop — Responsible AI Wellness Agent
 
 ## Overview
