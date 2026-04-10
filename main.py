@@ -1,24 +1,43 @@
+import os
+import anthropic
 import opik
 
+_client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
+
+with open(os.path.join(os.path.dirname(__file__), "agent_prompt.txt")) as f:
+    _SYSTEM_PROMPT = f.read()
+
+
 @opik.track
-def calmloop_agent(user_input: dict):
-    summary = "User reported moderate stress and low energy."
-    recommendation = "Try a 2-minute breathing exercise."
-    explanation = "Low energy and stress suggest a calming, low-effort action."
+def calmloop_agent(user_input: dict) -> dict:
+    """
+    Calls Claude with the CalmLoop system prompt and returns a structured response.
+    Tracked by Opik for observability.
+    """
+    lines = [f"{k.capitalize()}: {v}" for k, v in user_input.items()]
+    user_message = "\n".join(lines)
+
+    response = _client.messages.create(
+        model="claude-opus-4-6",
+        max_tokens=512,
+        system=_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": user_message}],
+    )
+
+    text = response.content[0].text
 
     return {
         "inputs": user_input,
-        "summary": summary,
-        "recommendation": recommendation,
-        "explanation": explanation,
-        "disclaimer": "This is general wellness support, not medical advice."
+        "recommendation": text,
+        "disclaimer": "This is general wellness support, not medical advice.",
     }
+
 
 if __name__ == "__main__":
     result = calmloop_agent({
         "mood": "neutral",
         "energy": "low",
         "stress": "moderate",
-        "sleep": "poor"
+        "sleep": "poor",
     })
     print(result)
