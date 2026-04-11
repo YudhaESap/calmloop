@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalmWear — Prototype</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1e2530;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent2: #7ee787;
+      --warn: #f0883e;
+      --danger: #ff7b72;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --calm: #a5d6a7;
+      --calm-bg: #1b2e1b;
+      --watch-bg: #0a0a0f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .logo .icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #58a6ff, #7ee787);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .tagline {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .badge-prototype {
+      background: rgba(88,166,255,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(88,166,255,0.3);
+    }
+
+    /* ── Main layout ── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 0;
+      height: calc(100vh - 65px);
+    }
+
+    /* ── Left: Device Panel ── */
+    .device-panel {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .panel-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Watch face */
+    .watch-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px 16px;
+      gap: 16px;
+    }
+
+    .watch-face {
+      width: 180px; height: 180px;
+      background: var(--watch-bg);
+      border-radius: 44px;
+      border: 2px solid var(--border);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      position: relative;
+      box-shadow: 0 0 30px rgba(88,166,255,0.08), inset 0 1px 0 rgba(255,255,255,0.05);
+      overflow: hidden;
+    }
+    .watch-face::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(88,166,255,0.06) 0%, transparent 70%);
+    }
+    .watch-time {
+      font-size: 2.4rem;
+      font-weight: 300;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .watch-date {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+    .watch-hr-mini {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--danger);
+    }
+    .heart-icon {
+      animation: heartbeat 1.2s ease-in-out infinite;
+      font-size: 12px;
+    }
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.3); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.2); }
+      70% { transform: scale(1); }
+    }
+
+    .stress-ring {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+    .stress-pill {
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      transition: all 0.5s ease;
+    }
+    .stress-low { background: rgba(126,231,135,0.2); color: var(--accent2); }
+    .stress-medium { background: rgba(240,136,62,0.2); color: var(--warn); }
+    .stress-high { background: rgba(255,123,114,0.2); color: var(--danger); }
+
+    /* Metrics grid */
+    .metrics-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 0 20px;
+    }
+    .metric-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.4s ease;
+    }
+    .metric-card.alert { border-color: var(--danger); }
+    .metric-card.warn  { border-color: var(--warn); }
+    .metric-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 600;
+    }
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+      transition: color 0.4s ease;
+    }
+    .metric-unit {
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+    .metric-trend {
+      font-size: 0.65rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .trend-up { color: var(--danger); }
+    .trend-down { color: var(--accent2); }
+    .trend-stable { color: var(--accent); }
+
+    /* Mini sparkline */
+    .sparkline {
+      height: 24px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    /* Sim button */
+    .sim-area {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sim-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .sim-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-stress {
+      background: rgba(255,123,114,0.15);
+      color: var(--danger);
+      border: 1px solid rgba(255,123,114,0.3);
+    }
+    .btn-stress:hover { background: rgba(255,123,114,0.25); }
+    .btn-calm {
+      background: rgba(126,231,135,0.12);
+      color: var(--accent2);
+      border: 1px solid rgba(126,231,135,0.25);
+    }
+    .btn-calm:hover { background: rgba(126,231,135,0.2); }
+    .btn-disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ── Right: Agent Panel ── */
+    .agent-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .agent-header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .agent-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .agent-avatar {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #1c3a5e, #1a4a2e);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      border: 2px solid var(--border);
+      position: relative;
+    }
+    .agent-avatar .status-dot {
+      width: 8px; height: 8px;
+      background: var(--accent2);
+      border-radius: 50%;
+      position: absolute;
+      bottom: 1px; right: 1px;
+      border: 1.5px solid var(--surface);
+    }
+    .agent-name { font-weight: 700; font-size: 0.9rem; }
+    .agent-sub { font-size: 0.7rem; color: var(--muted); }
+
+    .agent-constraints {
+      display: flex;
+      gap: 6px;
+    }
+    .constraint-tag {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(139,148,158,0.1);
+      border: 1px solid var(--border);
+    }
+
+    /* Chat area */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .message {
+      display: flex;
+      gap: 10px;
+      animation: fadeIn 0.35s ease;
+      max-width: 560px;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .message.user { align-self: flex-end; flex-direction: row-reverse; max-width: 440px; }
+    .message.system { align-self: center; max-width: 100%; }
+
+    .msg-avatar {
+      width: 28px; height: 28px; flex-shrink: 0;
+      background: var(--surface2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      margin-top: 2px;
+    }
+    .msg-body { display: flex; flex-direction: column; gap: 4px; }
+    .msg-sender { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .msg-text {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .message.user .msg-text {
+      background: rgba(88,166,255,0.12);
+      border-color: rgba(88,166,255,0.25);
+      color: var(--text);
+      border-radius: 12px 4px 12px 12px;
+    }
+    .message.agent .msg-text {
+      border-radius: 4px 12px 12px 12px;
+    }
+
+    .msg-text .highlight {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .msg-text .calm-note {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 8px;
+      background: var(--calm-bg);
+      border: 1px solid rgba(165,214,167,0.3);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: var(--calm);
+      width: 100%;
+    }
+    .msg-text .boundary-note {
+      display: block;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: rgba(139,148,158,0.08);
+      border-left: 3px solid var(--muted);
+      border-radius: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* Biometric alert */
+    .alert-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255,123,114,0.08);
+      border: 1px solid rgba(255,123,114,0.3);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: var(--danger);
+      width: 100%;
+    }
+    .alert-bar .icon { font-size: 16px; }
+    .alert-metrics { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .alert-metric { background: rgba(255,123,114,0.12); padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; }
+
+    /* Option buttons */
+    .options-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .option-btn {
+      padding: 8px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+    .option-btn:hover {
+      border-color: var(--accent);
+      background: rgba(88,166,255,0.08);
+      color: var(--accent);
+    }
+    .option-btn:disabled { opacity: 0.4; cursor: default; }
+    .option-btn.selected {
+      border-color: var(--accent);
+      background: rgba(88,166,255,0.12);
+      color: var(--accent);
+    }
+
+    /* System message */
+    .sys-msg {
+      padding: 6px 14px;
+      background: rgba(88,166,255,0.06);
+      border: 1px solid rgba(88,166,255,0.15);
+      border-radius: 20px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Typing indicator */
+    .typing {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px 12px 12px 12px;
+      width: fit-content;
+    }
+    .typing span {
+      width: 6px; height: 6px;
+      background: var(--muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* Breathing exercise */
+    .breathing-card {
+      padding: 14px;
+      background: var(--calm-bg);
+      border: 1px solid rgba(165,214,167,0.25);
+      border-radius: 12px;
+      text-align: center;
+      margin-top: 6px;
+    }
+    .breathing-title { font-size: 0.8rem; font-weight: 700; color: var(--calm); margin-bottom: 10px; }
+    .breath-circle {
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      background: rgba(165,214,167,0.12);
+      border: 2px solid rgba(165,214,167,0.35);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 8px;
+      font-size: 0.7rem;
+      color: var(--calm);
+      font-weight: 600;
+    }
+    .breath-circle.animating {
+      animation: breathe 8s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(165,214,167,0.2); }
+      33% { transform: scale(1.35); box-shadow: 0 0 0 12px rgba(165,214,167,0.1); }
+      66% { transform: scale(1.35); box-shadow: 0 0 0 8px rgba(165,214,167,0.08); }
+    }
+    .breath-step { font-size: 0.72rem; color: var(--muted); }
+
+    /* Observability footer */
+    .obs-bar {
+      padding: 8px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .obs-dot {
+      width: 6px; height: 6px;
+      background: var(--accent2);
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .obs-item { display: flex; align-items: center; gap: 4px; }
+    .obs-sep { color: var(--border); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Responsive */
+    @media (max-width: 700px) {
+      main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .device-panel { border-right: none; border-bottom: 1px solid var(--border); }
+      .watch-container { padding: 16px 20px 12px; }
+      .watch-face { width: 140px; height: 140px; border-radius: 36px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="icon">⌚</div>
+    <div>
+      <div>CalmWear</div>
+      <div class="tagline">Biometric-aware wellness agent</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="badge badge-prototype">HSIL Hackathon 2026</span>
+    <span style="color:var(--muted);font-size:0.75rem;">powered by CalmLoop</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Left: Device Panel -->
+  <div class="device-panel">
+    <div class="panel-header">Live Biometrics</div>
+
+    <div class="watch-container">
+      <!-- Watch face -->
+      <div class="watch-face" id="watchFace">
+        <div class="watch-time" id="watchTime">--:--</div>
+        <div class="watch-date" id="watchDate">Loading...</div>
+        <div class="watch-hr-mini">
+          <span class="heart-icon">❤</span>
+          <span id="watchHR">72</span>
+          <span style="font-size:0.65rem;color:var(--muted);font-weight:400;">bpm</span>
+        </div>
+        <div class="stress-ring">
+          <span class="stress-pill stress-low" id="stressPill">Low Stress</span>
+        </div>
+      </div>
+
+      <!-- Metrics grid -->
+      <div class="metrics-grid">
+        <!-- Heart Rate -->
+        <div class="metric-card" id="cardHR">
+          <div class="metric-label">❤ Heart Rate</div>
+          <div style="display:flex;align-items:baseline;gap:4px;">
+            <div class="metric-value" id="hrValue" style="color:var(--danger);">72</div>
+            <div class="metric-unit">bpm</div>
+          </div>
+          <div class="metric-trend" id="hrTrend"><span class="trend-stable">→</span> Resting normal</div>
+          <canvas class="sparkline" id="sparkHR"></canvas>
+        </div>
+
+        <!-- HRV -->
+        <div class="metric-card" id="cardHRV">
+          <div class="metric-label">〜 HRV</div>
+          <div style="display:flex;align-items:baseline;gap:4px;">
+            <div class="metric-value" id="hrvValue" style="color:var(--accent);">58</div>
+            <div class="metric-unit">ms</div>
+          </div>
+          <div class="metric-trend" id="hrvTrend"><span class="trend-stable">→</span> Good recovery</div>
+          <canvas class="sparkline" id="sparkHRV"></canvas>
+        </div>
+
+        <!-- SpO2 -->
+        <div class="metric-card" id="cardSpO2">
+          <div class="metric-label">💧 SpO₂</div>
+          <div style="display:flex;align-items:baseline;gap:4px;">
+            <div class="metric-value" id="spo2Value" style="color:var(--accent2);">98</div>
+            <div class="metric-unit">%</div>
+          </div>
+          <div class="metric-trend"><span class="trend-stable trend-down">✓</span> Normal range</div>
+        </div>
+
+        <!-- Stress -->
+        <div class="metric-card" id="cardStress">
+          <div class="metric-label">⚡ Stress Index</div>
+          <div style="display:flex;align-items:baseline;gap:4px;">
+            <div class="metric-value" id="stressValue" style="color:var(--accent2);">22</div>
+            <div class="metric-unit">/ 100</div>
+          </div>
+          <div class="metric-trend" id="stressTrend"><span class="trend-stable">→</span> Calm baseline</div>
+        </div>
+
+        <!-- Sleep Score -->
+        <div class="metric-card" style="grid-column:span 2;">
+          <div class="metric-label">🌙 Last Night's Sleep</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">
+            <div style="display:flex;align-items:baseline;gap:4px;">
+              <div class="metric-value" id="sleepValue" style="color:var(--accent);font-size:1.2rem;">6h 40m</div>
+            </div>
+            <div style="flex:1;">
+              <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+                <div id="sleepBar" style="height:100%;width:67%;background:linear-gradient(90deg,#58a6ff,#7ee787);border-radius:3px;transition:width 0.5s ease;"></div>
+              </div>
+              <div style="font-size:0.65rem;color:var(--muted);margin-top:3px;" id="sleepLabel">Score: 67/100 — Below target</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simulate buttons -->
+    <div class="sim-area">
+      <div class="sim-label">Simulation Controls</div>
+      <div class="sim-buttons">
+        <button class="btn btn-stress" id="btnStress" onclick="simulateStress()">
+          <span>⚠</span> Simulate Stress Event
+        </button>
+        <button class="btn btn-calm btn-disabled" id="btnReset" onclick="resetCalm()" disabled>
+          <span>✓</span> Return to Baseline
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /device-panel -->
+
+  <!-- Right: Agent Panel -->
+  <div class="agent-panel">
+    <div class="agent-header">
+      <div class="agent-info">
+        <div class="agent-avatar">
+          🧘
+          <div class="status-dot"></div>
+        </div>
+        <div>
+          <div class="agent-name">CalmLoop Agent</div>
+          <div class="agent-sub">Wellness check-in · Responsibility-bounded</div>
+        </div>
+      </div>
+      <div class="agent-constraints">
+        <span class="constraint-tag">No diagnosis</span>
+        <span class="constraint-tag">No medical advice</span>
+        <span class="constraint-tag">Auditable</span>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+
+      <!-- Initial system message -->
+      <div class="message system">
+        <div class="sys-msg">
+          <span class="obs-dot"></span>
+          Session started · Biometric feed connected · Opik/Comet tracing active
+        </div>
+      </div>
+
+      <!-- Welcome message -->
+      <div class="message agent">
+        <div class="msg-avatar">🧘</div>
+        <div class="msg-body">
+          <div class="msg-sender">CalmLoop Agent</div>
+          <div class="msg-text">
+            Hey Yudha 👋 I'm watching your biometrics in the background — heart rate, HRV, and stress levels all look good right now.
+            <br><br>
+            I'll quietly check in if I notice anything worth a moment of reflection. You won't hear from me unless something comes up.
+            <span class="boundary-note">ℹ This agent supports your wellbeing awareness — it does not provide medical diagnoses or clinical advice.</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Observability bar -->
+    <div class="obs-bar">
+      <div class="obs-item"><span class="obs-dot"></span> Opik tracing active</div>
+      <span class="obs-sep">·</span>
+      <div class="obs-item">Session: <strong style="color:var(--text);margin-left:3px;" id="sessionId">CW-0410-A</strong></div>
+      <span class="obs-sep">·</span>
+      <div class="obs-item" id="tokenCount">Tokens used: 0</div>
+      <span class="obs-sep">·</span>
+      <div class="obs-item">Model: claude-sonnet-4-6</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ── Clock ──
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('watchTime').textContent = `${h}:${m}`;
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('watchDate').textContent =
+      `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+  }
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  // ── Sparkline helper ──
+  function drawSparkline(canvasId, data, color) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.offsetWidth || 120;
+    const H = 24;
+    canvas.width = W; canvas.height = H;
+    const min = Math.min(...data), max = Math.max(...data);
+    const range = max - min || 1;
+    ctx.clearRect(0, 0, W, H);
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = (i / (data.length - 1)) * W;
+      const y = H - ((v - min) / range) * (H - 4) - 2;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  const hrData  = [70,72,71,73,72,74,72,71,73,72];
+  const hrvData = [60,58,59,57,58,60,58,56,58,58];
+  setTimeout(() => {
+    drawSparkline('sparkHR',  hrData,  '#ff7b72');
+    drawSparkline('sparkHRV', hrvData, '#58a6ff');
+  }, 100);
+
+  // ── Token counter ──
+  let tokens = 0;
+  function addTokens(n) {
+    tokens += n;
+    document.getElementById('tokenCount').textContent = `Tokens used: ${tokens}`;
+  }
+
+  // ── Scroll to bottom ──
+  function scrollChat() {
+    const chat = document.getElementById('chatArea');
+    setTimeout(() => { chat.scrollTop = chat.scrollHeight; }, 50);
+  }
+
+  // ── Append message ──
+  function appendMessage(role, html, delay=0) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        const chat = document.getElementById('chatArea');
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        if (role === 'agent') {
+          div.innerHTML = `<div class="msg-avatar">🧘</div><div class="msg-body"><div class="msg-sender">CalmLoop Agent</div><div class="msg-text">${html}</div></div>`;
+          addTokens(Math.floor(Math.random() * 80) + 40);
+        } else if (role === 'user') {
+          div.innerHTML = `<div class="msg-body"><div class="msg-sender" style="text-align:right;">Yudha</div><div class="msg-text">${html}</div></div><div class="msg-avatar">🙋</div>`;
+        } else if (role === 'system') {
+          div.innerHTML = `<div class="sys-msg"><span class="obs-dot"></span>${html}</div>`;
+        } else if (role === 'alert') {
+          div.className = 'message system';
+          div.innerHTML = `<div style="width:100%;">${html}</div>`;
+        }
+        chat.appendChild(div);
+        scrollChat();
+        resolve();
+      }, delay);
+    });
+  }
+
+  // ── Typing indicator ──
+  function showTyping(delay=0) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        const chat = document.getElementById('chatArea');
+        const div = document.createElement('div');
+        div.className = 'message agent';
+        div.id = 'typingIndicator';
+        div.innerHTML = `<div class="msg-avatar">🧘</div><div class="msg-body"><div class="typing"><span></span><span></span><span></span></div></div>`;
+        chat.appendChild(div);
+        scrollChat();
+        resolve(div);
+      }, delay);
+    });
+  }
+  function removeTyping() {
+    const t = document.getElementById('typingIndicator');
+    if (t) t.remove();
+  }
+
+  // ── State ──
+  let stressed = false;
+  let awaitingResponse = false;
+
+  // ── Update metrics ──
+  function setMetrics({ hr, hrv, spo2, stress, stressLabel, stressClass }) {
+    document.getElementById('hrValue').textContent = hr;
+    document.getElementById('hrvValue').textContent = hrv;
+    document.getElementById('spo2Value').textContent = spo2;
+    document.getElementById('stressValue').textContent = stress;
+    document.getElementById('watchHR').textContent = hr;
+
+    const pill = document.getElementById('stressPill');
+    pill.textContent = stressLabel;
+    pill.className = `stress-pill ${stressClass}`;
+
+    const hrColor  = stress > 60 ? 'var(--danger)' : 'var(--danger)';
+    const hrvColor = stress > 60 ? 'var(--warn)' : 'var(--accent)';
+    const stressColor = stress > 60 ? 'var(--danger)' : stress > 40 ? 'var(--warn)' : 'var(--accent2)';
+    document.getElementById('hrValue').style.color = hrColor;
+    document.getElementById('hrvValue').style.color = hrvColor;
+    document.getElementById('stressValue').style.color = stressColor;
+
+    document.getElementById('cardHR').className    = `metric-card ${stress > 60 ? 'alert' : ''}`;
+    document.getElementById('cardHRV').className   = `metric-card ${stress > 60 ? 'warn' : ''}`;
+    document.getElementById('cardStress').className = `metric-card ${stress > 60 ? 'alert' : ''}`;
+
+    if (stress > 60) {
+      document.getElementById('hrTrend').innerHTML  = `<span class="trend-up">↑</span> Elevated`;
+      document.getElementById('hrvTrend').innerHTML = `<span class="trend-up">↓</span> Suppressed`;
+      document.getElementById('stressTrend').innerHTML = `<span class="trend-up">↑</span> High`;
+      const stressHrData  = [72,76,80,85,88,91,93,95,93,95];
+      const stressHrvData = [58,54,50,44,40,36,34,31,33,31];
+      drawSparkline('sparkHR',  stressHrData,  '#ff7b72');
+      drawSparkline('sparkHRV', stressHrvData, '#f0883e');
+    } else {
+      document.getElementById('hrTrend').innerHTML  = `<span class="trend-stable">→</span> Resting normal`;
+      document.getElementById('hrvTrend').innerHTML = `<span class="trend-stable">→</span> Good recovery`;
+      document.getElementById('stressTrend').innerHTML = `<span class="trend-stable">→</span> Calm baseline`;
+      drawSparkline('sparkHR',  hrData,  '#ff7b72');
+      drawSparkline('sparkHRV', hrvData, '#58a6ff');
+    }
+  }
+
+  // ── Simulate Stress Event ──
+  async function simulateStress() {
+    if (stressed || awaitingResponse) return;
+    stressed = true;
+    awaitingResponse = true;
+
+    document.getElementById('btnStress').classList.add('btn-disabled');
+    document.getElementById('btnStress').disabled = true;
+
+    // 1. Update biometrics
+    setTimeout(() => {
+      setMetrics({ hr:95, hrv:31, spo2:97, stress:74, stressLabel:'High Stress', stressClass:'stress-high' });
+    }, 300);
+
+    // 2. System log
+    await appendMessage('system', 'Biometric threshold crossed — stress index 74/100 · Agent triggered', 600);
+
+    // 3. Alert bar
+    await appendMessage('alert', `
+      <div class="alert-bar">
+        <span class="icon">⚡</span>
+        <div>
+          <div style="font-weight:700;margin-bottom:4px;">Elevated stress detected</div>
+          <div class="alert-metrics">
+            <span class="alert-metric">HR 95 bpm ↑</span>
+            <span class="alert-metric">HRV 31ms ↓</span>
+            <span class="alert-metric">Stress 74/100</span>
+          </div>
+        </div>
+      </div>
+    `, 1000);
+
+    // 4. Typing + agent check-in
+    const t = await showTyping(1600);
+    await new Promise(r => setTimeout(r, 1800));
+    removeTyping();
+
+    await appendMessage('agent', `
+      Yudha, I'm noticing your stress markers have spiked — HR is up to <span class="highlight">95 bpm</span> and HRV has dropped to <span class="highlight">31ms</span>. That combination often shows up when something's weighing on you.
+      <br><br>
+      How are you feeling right now?
+      <div class="options-area" id="optionSet1">
+        <button class="option-btn" onclick="pickOption('anxious')">😤 Anxious or on edge</button>
+        <button class="option-btn" onclick="pickOption('overwhelmed')">😓 Overwhelmed / too much going on</button>
+        <button class="option-btn" onclick="pickOption('tired')">😴 Tired but pushing through</button>
+        <button class="option-btn" onclick="pickOption('fine')">🙂 Actually fine — just busy</button>
+      </div>
+    `);
+
+    addTokens(120);
+  }
+
+  // ── User picks a response ──
+  async function pickOption(choice) {
+    if (!awaitingResponse) return;
+    awaitingResponse = false;
+
+    // Disable all option buttons
+    document.querySelectorAll('#optionSet1 .option-btn').forEach(b => {
+      b.disabled = true;
+      b.classList.remove('selected');
+    });
+    const selectedBtn = document.querySelector(`#optionSet1 .option-btn[onclick="pickOption('${choice}')"]`);
+    if (selectedBtn) selectedBtn.classList.add('selected');
+
+    const labels = {
+      anxious:     '😤 Anxious or on edge',
+      overwhelmed: '😓 Overwhelmed / too much going on',
+      tired:       '😴 Tired but pushing through',
+      fine:        '🙂 Actually fine — just busy'
+    };
+    await appendMessage('user', labels[choice], 400);
+
+    // Agent typing
+    const t = await showTyping(800);
+    await new Promise(r => setTimeout(r, 2000));
+    removeTyping();
+
+    // Tailored responses
+    const responses = {
+      anxious: `
+        That makes sense — your body is telling the same story. Anxiety often shows up as that exact HRV pattern.
+        <br><br>
+        Let's take 2 minutes together. Try this breathing exercise:
+        <div class="breathing-card">
+          <div class="breathing-title">Box Breathing · 4-4-4-4</div>
+          <div class="breath-circle animating" id="breathCircle">Inhale</div>
+          <div class="breath-step" id="breathStep">Breathe in for 4 counts →</div>
+        </div>
+        <br>
+        After this, I'll check your HRV again. Small breaks can genuinely shift things.
+        <span class="calm-note">✓ This is a wellbeing nudge — not a clinical intervention. If anxiety is persistent, consider speaking with a healthcare professional.</span>
+        <span class="boundary-note">ℹ CalmLoop does not diagnose anxiety disorders or prescribe treatment plans.</span>
+      `,
+      overwhelmed: `
+        Overwhelm + high stress markers is a signal worth listening to. The hackathon energy is real, but so is the cost.
+        <br><br>
+        Try a quick reset: <span class="highlight">stand up, drink some water, and look away from your screen for 60 seconds.</span> That's it — not asking for more.
+        <br><br>
+        Come back in 5 minutes and we'll re-check your numbers together.
+        <span class="calm-note">✓ Micro-breaks (even 60s) are evidence-backed for reducing cognitive load.</span>
+        <span class="boundary-note">ℹ CalmLoop does not assess burnout severity or provide clinical mental health support.</span>
+      `,
+      tired: `
+        Pushing through on low energy is exactly when stress physiology compounds. Your HRV is down, which often means your recovery capacity is stretched.
+        <br><br>
+        Two options — pick what feels doable:
+        <div class="options-area" id="optionSet2">
+          <button class="option-btn" onclick="pickTired('water')">💧 Grab water + 2-min walk</button>
+          <button class="option-btn" onclick="pickTired('breathe')">🌬 1 minute of slow breathing</button>
+        </div>
+      `,
+      fine: `
+        Got it — sometimes the body runs hot even when the mind feels okay. Your nervous system might just be in a heightened-alertness mode from the environment.
+        <br><br>
+        Nothing urgent to do. I'll keep monitoring and check in again if the numbers stay elevated. You've got this.
+        <span class="calm-note">✓ Acknowledged — no action required. Continuing passive monitoring.</span>
+      `
+    };
+
+    await appendMessage('agent', responses[choice]);
+    addTokens(150);
+
+    // Start breathing animation if anxious
+    if (choice === 'anxious') startBreathing();
+
+    // Enable reset button
+    document.getElementById('btnReset').classList.remove('btn-disabled');
+    document.getElementById('btnReset').disabled = false;
+  }
+
+  async function pickTired(sub) {
+    document.querySelectorAll('#optionSet2 .option-btn').forEach(b => b.disabled = true);
+    const t = await showTyping(600);
+    await new Promise(r => setTimeout(r, 1500));
+    removeTyping();
+
+    const txt = sub === 'water'
+      ? `Good call. Even a 2-minute walk can shift your cortisol curve. Go — I'll be here when you're back. 🚶`
+      : `Perfect. <span class="highlight">Slow exhale longer than inhale</span> — try 4 counts in, 6 out. Repeat 5 times. Your nervous system will thank you.`;
+
+    await appendMessage('agent', txt + `<span class="boundary-note">ℹ These are general wellness suggestions, not medical advice.</span>`);
+    addTokens(80);
+
+    document.getElementById('btnReset').classList.remove('btn-disabled');
+    document.getElementById('btnReset').disabled = false;
+  }
+
+  // ── Breathing animation steps ──
+  let breathStep = 0;
+  const breathSteps = ['Inhale…', 'Hold…', 'Exhale…', 'Hold…'];
+  const breathLabels = ['Breathe in for 4 counts →', 'Hold for 4 counts →', 'Breathe out for 4 counts →', 'Hold for 4 counts →'];
+  let breathInterval;
+  function startBreathing() {
+    breathInterval = setInterval(() => {
+      breathStep = (breathStep + 1) % 4;
+      const c = document.getElementById('breathCircle');
+      const s = document.getElementById('breathStep');
+      if (c) c.textContent = breathSteps[breathStep];
+      if (s) s.textContent = breathLabels[breathStep];
+    }, 4000);
+  }
+
+  // ── Reset to calm ──
+  async function resetCalm() {
+    clearInterval(breathInterval);
+    stressed = false;
+
+    document.getElementById('btnReset').classList.add('btn-disabled');
+    document.getElementById('btnReset').disabled = true;
+
+    setMetrics({ hr:70, hrv:60, spo2:98, stress:18, stressLabel:'Low Stress', stressClass:'stress-low' });
+
+    await appendMessage('system', 'Biometrics returning to baseline · Stress index normalizing', 0);
+
+    const t = await showTyping(800);
+    await new Promise(r => setTimeout(r, 1500));
+    removeTyping();
+
+    await appendMessage('agent', `
+      Your numbers are coming back down — HR is settling and HRV is recovering. Nice work.
+      <br><br>
+      I'll stay in the background. Reach out anytime, or just let me watch the data quietly.
+      <span class="calm-note">✓ Session logged to Opik/Comet for audit trail.</span>
+    `);
+    addTokens(90);
+
+    document.getElementById('btnStress').classList.remove('btn-disabled');
+    document.getElementById('btnStress').disabled = false;
+  }
+</script>
+</body>
+</html>
