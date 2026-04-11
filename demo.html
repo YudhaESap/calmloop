@@ -724,7 +724,7 @@
         <div class="msg-body">
           <div class="msg-sender">CalmLoop Agent</div>
           <div class="msg-text">
-            Hey Yudha 👋 I'm watching your biometrics in the background — heart rate, HRV, and stress levels all look good right now.
+            Hey User 👋 I'm watching your biometrics in the background — heart rate, HRV, and stress levels all look good right now.
             <br><br>
             I'll quietly check in if I notice anything worth a moment of reflection. You won't hear from me unless something comes up.
             <span class="boundary-note">ℹ This agent supports your wellbeing awareness — it does not provide medical diagnoses or clinical advice.</span>
@@ -816,7 +816,7 @@
           div.innerHTML = `<div class="msg-avatar">🧘</div><div class="msg-body"><div class="msg-sender">CalmLoop Agent</div><div class="msg-text">${html}</div></div>`;
           addTokens(Math.floor(Math.random() * 80) + 40);
         } else if (role === 'user') {
-          div.innerHTML = `<div class="msg-body"><div class="msg-sender" style="text-align:right;">Yudha</div><div class="msg-text">${html}</div></div><div class="msg-avatar">🙋</div>`;
+          div.innerHTML = `<div class="msg-body"><div class="msg-sender" style="text-align:right;">User</div><div class="msg-text">${html}</div></div><div class="msg-avatar">🙋</div>`;
         } else if (role === 'system') {
           div.innerHTML = `<div class="sys-msg"><span class="obs-dot"></span>${html}</div>`;
         } else if (role === 'alert') {
@@ -932,7 +932,7 @@
     removeTyping();
 
     await appendMessage('agent', `
-      Yudha, I'm noticing your stress markers have spiked — HR is up to <span class="highlight">95 bpm</span> and HRV has dropped to <span class="highlight">31ms</span>. That combination often shows up when something's weighing on you.
+      I'm noticing your stress markers have spiked — HR is up to <span class="highlight">95 bpm</span> and HRV has dropped to <span class="highlight">31ms</span>. That combination often shows up when something's weighing on you.
       <br><br>
       How are you feeling right now?
       <div class="options-area" id="optionSet1">
