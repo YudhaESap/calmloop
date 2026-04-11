@@ -194,6 +194,11 @@
     <h1>🌀 CalmLoop</h1>
     <p class="subtitle">Wearable Simulator — send biometric data to your local agent</p>
 
+    <div class="field">
+      <label>API Key <span style="font-weight:400;color:#a0aec0">(leave blank in dev mode)</span></label>
+      <input type="password" id="api_key" placeholder="ck-••••••••" />
+    </div>
+
     <div class="row">
       <div class="field">
         <label>Heart Rate (bpm)</label>
@@ -326,7 +331,9 @@
 
       if (ws) { ws.close(); }
 
-      ws = new WebSocket(WS_SERVER);
+      const apiKey = document.getElementById("api_key").value.trim();
+      const wsUrl  = apiKey ? `${WS_SERVER}?api_key=${encodeURIComponent(apiKey)}` : WS_SERVER;
+      ws = new WebSocket(wsUrl);
 
       ws.onopen = () => {
         setStatus("connecting", "Connected — sending biometrics…");
@@ -392,10 +399,14 @@
       document.getElementById("thumbsUp").className   = "btn-feedback" + (rating === 1 ? " selected-up"   : "");
       document.getElementById("thumbsDown").className = "btn-feedback" + (rating === 0 ? " selected-down" : "");
 
+      const apiKey = document.getElementById("api_key").value.trim();
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers["X-API-Key"] = apiKey;
+
       try {
         await fetch(`${HTTP_SERVER}/feedback`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ trace_id: currentTraceId, rating }),
         });
         document.getElementById("feedbackMsg").style.display = "inline";

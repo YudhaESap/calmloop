@@ -15,7 +15,8 @@ from typing import Optional
 
 import anthropic
 import opik
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Security, HTTPException, Query, Depends
+from fastapi.security import APIKeyHeader
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -38,6 +39,37 @@ _async_client = anthropic.AsyncAnthropic(api_key=os.environ.get("ANTHROPIC_API_K
 
 with open(os.path.join(os.path.dirname(__file__), "agent_prompt.txt")) as f:
     _SYSTEM_PROMPT = f.read()
+
+# ---------------------------------------------------------------------------
+# Auth — API key
+# ---------------------------------------------------------------------------
+
+_api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def _valid_keys() -> set[str]:
+    """Return the set of valid API keys from the environment.
+    If CALMLOOP_API_KEYS is unset or empty, the server runs in open/dev mode."""
+    raw = os.environ.get("CALMLOOP_API_KEYS", "")
+    return {k.strip() for k in raw.split(",") if k.strip()}
+
+
+async def require_api_key(api_key: str = Security(_api_key_header)) -> str:
+    """FastAPI dependency for HTTP endpoints. Open in dev mode (no keys configured)."""
+    keys = _valid_keys()
+    if not keys:
+        return "dev"   # dev mode — no auth
+    if not api_key or api_key not in keys:
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
+    return api_key
+
+
+def _check_ws_key(api_key: str) -> None:
+    """Raise ValueError if the WebSocket API key is invalid."""
+    keys = _valid_keys()
+    if keys and api_key not in keys:
+        raise ValueError("Unauthorized")
+
 
 # ---------------------------------------------------------------------------
 # Stress threshold logic
@@ -82,7 +114,13 @@ def biometric_message(data: dict) -> str:
 # ---------------------------------------------------------------------------
 
 @app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
+async def websocket_endpoint(websocket: WebSocket, api_key: str = Query(default="")):
+    try:
+        _check_ws_key(api_key)
+    except ValueError:
+        await websocket.close(code=4001)
+        return
+
     await websocket.accept()
     try:
         while True:
@@ -141,7 +179,7 @@ class BiometricPayload(BaseModel):
 
 
 @app.post("/biometrics")
-async def receive_biometrics(payload: BiometricPayload):
+async def receive_biometrics(payload: BiometricPayload, _key: str = Depends(require_api_key)):
     data = payload.model_dump()
 
     if not is_stressed(data):
@@ -178,7 +216,7 @@ class FeedbackPayload(BaseModel):
 
 
 @app.post("/feedback")
-async def submit_feedback(payload: FeedbackPayload):
+async def submit_feedback(payload: FeedbackPayload, _key: str = Depends(require_api_key)):
     """Record a 👍/👎 rating against the Opik trace for this response."""
     if payload.rating not in (0, 1):
         return {"ok": False, "error": "rating must be 0 or 1"}
@@ -202,7 +240,7 @@ async def submit_feedback(payload: FeedbackPayload):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "auth": "enabled" if _valid_keys() else "dev-mode"}
 
 
 # ---------------------------------------------------------------------------
