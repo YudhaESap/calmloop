@@ -16,11 +16,14 @@ from typing import Optional
 import anthropic
 import opik
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Security, HTTPException, Query, Depends
+from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyHeader
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import httpx
 
 from main import calmloop_agent
+import fitbit as fitbit_client
 
 # ---------------------------------------------------------------------------
 # App setup
@@ -232,6 +235,87 @@ async def submit_feedback(payload: FeedbackPayload, _key: str = Depends(require_
     except Exception as exc:
         # Never surface Opik errors to the client
         return {"ok": False, "error": str(exc)}
+
+
+# ---------------------------------------------------------------------------
+# Fitbit OAuth2 + sync
+# ---------------------------------------------------------------------------
+
+@app.get("/auth/fitbit")
+async def fitbit_auth():
+    """Redirect the user to Fitbit's OAuth2 consent page."""
+    if not fitbit_client.CLIENT_ID:
+        raise HTTPException(status_code=501, detail="FITBIT_CLIENT_ID not configured")
+    return RedirectResponse(fitbit_client.get_auth_url())
+
+
+@app.get("/auth/fitbit/callback")
+async def fitbit_callback(code: str):
+    """Handle the OAuth2 callback, exchange code for tokens, and save them."""
+    try:
+        tokens = await fitbit_client.exchange_code(code)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"Fitbit token exchange failed: {exc}")
+
+    user_id = tokens.get("user_id", "default")
+    fitbit_client.save_tokens(tokens, user_id)
+    return {
+        "ok": True,
+        "user_id": user_id,
+        "message": "Fitbit connected! You can now call POST /sync/fitbit to pull live biometrics.",
+    }
+
+
+@app.post("/sync/fitbit")
+async def sync_fitbit(user_id: str = "default", _key: str = Depends(require_api_key)):
+    """
+    Pull the latest heart rate and HRV from Fitbit, run the stress check,
+    and trigger the CalmLoop agent if elevated stress is detected.
+    """
+    tokens = fitbit_client.load_tokens(user_id)
+    if not tokens:
+        raise HTTPException(
+            status_code=404,
+            detail="No Fitbit tokens found for this user. Visit /auth/fitbit first.",
+        )
+
+    # Fetch — auto-refresh on 401
+    try:
+        biometrics = await fitbit_client.fetch_biometrics(tokens)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 401:
+            try:
+                tokens = await fitbit_client.refresh_access_token(tokens)
+                fitbit_client.save_tokens(tokens, user_id)
+                biometrics = await fitbit_client.fetch_biometrics(tokens)
+            except httpx.HTTPStatusError as refresh_exc:
+                raise HTTPException(status_code=502, detail=f"Fitbit refresh failed: {refresh_exc}")
+        else:
+            raise HTTPException(status_code=502, detail=f"Fitbit API error: {exc}")
+
+    if not is_stressed(biometrics):
+        return {
+            "stressed": False,
+            "biometrics": biometrics,
+            "agent_response": None,
+        }
+
+    # Map Fitbit data → agent input (HR/HRV drive the stress flag;
+    # qualitative fields default since Fitbit doesn't provide them)
+    hr = biometrics.get("heart_rate", 0)
+    user_input = {
+        "mood":   "neutral",
+        "energy": "low" if hr > HR_HIGH + 15 else "moderate",
+        "stress": "severe" if hr > HR_HIGH + 20 else "high",
+        "sleep":  "unknown",
+    }
+    result = await asyncio.to_thread(calmloop_agent, user_input)
+
+    return {
+        "stressed": True,
+        "biometrics": biometrics,
+        "agent_response": result,
+    }
 
 
 # ---------------------------------------------------------------------------
