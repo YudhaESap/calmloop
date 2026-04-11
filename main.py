@@ -1,4 +1,5 @@
 import os
+import json
 import anthropic
 import opik
 
@@ -12,6 +13,7 @@ with open(os.path.join(os.path.dirname(__file__), "agent_prompt.txt")) as f:
 def calmloop_agent(user_input: dict) -> dict:
     """
     Calls Claude with the CalmLoop system prompt and returns a structured response.
+    Claude returns JSON with: summary, suggestion, why, category.
     Tracked by Opik for observability.
     """
     lines = [f"{k.capitalize()}: {v}" for k, v in user_input.items()]
@@ -24,11 +26,22 @@ def calmloop_agent(user_input: dict) -> dict:
         messages=[{"role": "user", "content": user_message}],
     )
 
-    text = response.content[0].text
+    raw = response.content[0].text
+
+    try:
+        structured = json.loads(raw)
+    except json.JSONDecodeError:
+        # Fallback: wrap raw text so callers always get a consistent shape
+        structured = {
+            "summary": "Unable to parse structured response.",
+            "suggestion": raw,
+            "why": "",
+            "category": "mindfulness",
+        }
 
     return {
         "inputs": user_input,
-        "recommendation": text,
+        **structured,
         "disclaimer": "This is general wellness support, not medical advice.",
     }
 

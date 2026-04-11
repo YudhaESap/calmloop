@@ -106,8 +106,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 "message": "Elevated stress detected — generating response...",
             })
 
-            # Stream Claude response token-by-token
+            # Buffer the full response so we can parse structured JSON
             user_message = biometric_message(data)
+            full_text = ""
             async with _async_client.messages.stream(
                 model="claude-opus-4-6",
                 max_tokens=512,
@@ -115,10 +116,21 @@ async def websocket_endpoint(websocket: WebSocket):
                 messages=[{"role": "user", "content": user_message}],
             ) as stream:
                 async for text in stream.text_stream:
-                    await websocket.send_json({"type": "chunk", "text": text})
+                    full_text += text
+
+            try:
+                structured = json.loads(full_text)
+            except json.JSONDecodeError:
+                structured = {
+                    "summary": "Unable to parse structured response.",
+                    "suggestion": full_text,
+                    "why": "",
+                    "category": "mindfulness",
+                }
 
             await websocket.send_json({
                 "type": "done",
+                **structured,
                 "disclaimer": "This is general wellness support, not medical advice.",
             })
 

@@ -102,16 +102,48 @@
 
     .response-box {
       margin-top: 16px;
-      background: #f7fafc;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 14px;
-      min-height: 80px;
-      font-size: 0.9rem;
+      display: none;
+    }
+
+    .response-box .field-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a0aec0;
+      margin-bottom: 4px;
+    }
+
+    .response-box .field-value {
+      font-size: 0.92rem;
       color: #2d3748;
       line-height: 1.6;
-      white-space: pre-wrap;
-      display: none;
+      margin-bottom: 14px;
+    }
+
+    .category-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #ebf4ff;
+      color: #2b6cb0;
+      margin-bottom: 16px;
+    }
+
+    .suggestion-box {
+      background: #f0fff4;
+      border: 1.5px solid #9ae6b4;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .suggestion-box .field-value {
+      color: #22543d;
+      font-weight: 500;
+      margin-bottom: 0;
     }
 
     .disclaimer {
@@ -193,7 +225,17 @@
     <button class="btn btn-secondary" onclick="loadHighStress()">Load High-Stress Preset</button>
 
     <div class="status-bar" id="statusBar"></div>
-    <div class="response-box" id="responseBox"></div>
+    <div class="response-box" id="responseBox">
+      <div id="categoryWrap"></div>
+      <div class="field-label">Current State</div>
+      <div class="field-value" id="summaryVal"></div>
+      <div class="suggestion-box">
+        <div class="field-label">Suggestion</div>
+        <div class="field-value" id="suggestionVal"></div>
+      </div>
+      <div class="field-label">Why this now</div>
+      <div class="field-value" id="whyVal"></div>
+    </div>
     <p class="disclaimer" id="disclaimer" style="display:none">
       ⚠️ This is general wellness support, not medical advice.
     </p>
@@ -234,8 +276,12 @@
 
       btn.disabled = true;
       box.style.display = "none";
-      box.textContent = "";
       disc.style.display = "none";
+      // clear fields
+      document.getElementById("summaryVal").textContent = "";
+      document.getElementById("suggestionVal").textContent = "";
+      document.getElementById("whyVal").textContent = "";
+      document.getElementById("categoryWrap").innerHTML = "";
       setStatus("connecting", "Connecting to CalmLoop server…");
 
       if (ws) { ws.close(); }
@@ -259,12 +305,21 @@
           }
         }
 
-        if (msg.type === "chunk") {
-          box.style.display = "block";
-          box.textContent += msg.text;
-        }
-
         if (msg.type === "done") {
+          const categoryIcons = {
+            breathing: "🌬️", movement: "🚶", rest: "😴",
+            social: "🤝", nutrition: "🥗", mindfulness: "🧘"
+          };
+          const cat = msg.category || "mindfulness";
+          const icon = categoryIcons[cat] || "✨";
+
+          document.getElementById("categoryWrap").innerHTML =
+            `<span class="category-badge">${icon} ${cat}</span>`;
+          document.getElementById("summaryVal").textContent = msg.summary || "";
+          document.getElementById("suggestionVal").textContent = msg.suggestion || "";
+          document.getElementById("whyVal").textContent = msg.why || "";
+
+          box.style.display = "block";
           disc.style.display = "block";
           btn.disabled = false;
           ws.close();

@@ -15,6 +15,12 @@ Process:
 3. Select ONE safe wellness suggestion.
 4. Explain why it fits today.
 
-Always include:
-- A brief explanation ("Why this today")
-- A reminder this is general wellness support, not medical advice.
+Output format:
+Respond ONLY with a valid JSON object — no markdown, no code fences, no extra text.
+Use this exact schema:
+{
+  "summary": "<1-2 sentence summary of the user's current state>",
+  "suggestion": "<one clear, actionable wellness suggestion>",
+  "why": "<1-2 sentences explaining why this fits right now>",
+  "category": "<one of: breathing | movement | rest | social | nutrition | mindfulness>"
+}
