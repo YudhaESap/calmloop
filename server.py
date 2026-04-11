@@ -4,6 +4,7 @@ CalmLoop FastAPI Server
 Endpoints:
   WS  /ws           — Biometric stream; triggers agent + streams response when stress detected
   POST /biometrics  — Wearable webhook; returns agent response as JSON
+  POST /feedback    — Log user rating (👍/👎) back to Opik for a given trace
   GET  /health      — Health check
 """
 
@@ -13,6 +14,7 @@ import asyncio
 from typing import Optional
 
 import anthropic
+import opik
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -106,32 +108,18 @@ async def websocket_endpoint(websocket: WebSocket):
                 "message": "Elevated stress detected — generating response...",
             })
 
-            # Buffer the full response so we can parse structured JSON
-            user_message = biometric_message(data)
-            full_text = ""
-            async with _async_client.messages.stream(
-                model="claude-opus-4-6",
-                max_tokens=512,
-                system=_SYSTEM_PROMPT,
-                messages=[{"role": "user", "content": user_message}],
-            ) as stream:
-                async for text in stream.text_stream:
-                    full_text += text
-
-            try:
-                structured = json.loads(full_text)
-            except json.JSONDecodeError:
-                structured = {
-                    "summary": "Unable to parse structured response.",
-                    "suggestion": full_text,
-                    "why": "",
-                    "category": "mindfulness",
-                }
+            # Use the Opik-tracked agent (runs in thread to avoid blocking)
+            user_input = {k: data[k] for k in ("mood", "energy", "stress", "sleep") if k in data}
+            result = await asyncio.to_thread(calmloop_agent, user_input)
 
             await websocket.send_json({
                 "type": "done",
-                **structured,
-                "disclaimer": "This is general wellness support, not medical advice.",
+                "summary":    result.get("summary", ""),
+                "suggestion": result.get("suggestion", ""),
+                "why":        result.get("why", ""),
+                "category":   result.get("category", "mindfulness"),
+                "trace_id":   result.get("trace_id"),
+                "disclaimer": result.get("disclaimer", ""),
             })
 
     except WebSocketDisconnect:
@@ -178,6 +166,34 @@ async def receive_biometrics(payload: BiometricPayload):
         "source": payload.source,
         "agent_response": result,
     }
+
+
+# ---------------------------------------------------------------------------
+# POST /feedback — log user rating to Opik
+# ---------------------------------------------------------------------------
+
+class FeedbackPayload(BaseModel):
+    trace_id: str
+    rating: int   # 1 = helpful, 0 = not helpful
+
+
+@app.post("/feedback")
+async def submit_feedback(payload: FeedbackPayload):
+    """Record a 👍/👎 rating against the Opik trace for this response."""
+    if payload.rating not in (0, 1):
+        return {"ok": False, "error": "rating must be 0 or 1"}
+
+    try:
+        opik_client = opik.Opik()
+        opik_client.log_traces_feedback_scores([{
+            "id": payload.trace_id,
+            "name": "user_helpful",
+            "value": float(payload.rating),
+        }])
+        return {"ok": True}
+    except Exception as exc:
+        # Never surface Opik errors to the client
+        return {"ok": False, "error": str(exc)}
 
 
 # ---------------------------------------------------------------------------

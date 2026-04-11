@@ -146,6 +146,33 @@
       margin-bottom: 0;
     }
 
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      display: none;
+    }
+
+    .feedback-row span {
+      font-size: 0.8rem;
+      color: #718096;
+    }
+
+    .btn-feedback {
+      background: none;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-feedback:hover { background: #f7fafc; border-color: #cbd5e0; }
+    .btn-feedback.selected-up   { background: #c6f6d5; border-color: #68d391; }
+    .btn-feedback.selected-down { background: #fed7d7; border-color: #fc8181; }
+
     .disclaimer {
       margin-top: 10px;
       font-size: 0.75rem;
@@ -236,14 +263,22 @@
       <div class="field-label">Why this now</div>
       <div class="field-value" id="whyVal"></div>
     </div>
+    <div class="feedback-row" id="feedbackRow">
+      <span>Was this helpful?</span>
+      <button class="btn-feedback" id="thumbsUp"   onclick="sendFeedback(1)">👍</button>
+      <button class="btn-feedback" id="thumbsDown" onclick="sendFeedback(0)">👎</button>
+      <span id="feedbackMsg" style="font-size:0.8rem;color:#68d391;display:none">Thanks!</span>
+    </div>
     <p class="disclaimer" id="disclaimer" style="display:none">
       ⚠️ This is general wellness support, not medical advice.
     </p>
   </div>
 
   <script>
-    const SERVER = "ws://localhost:8000/ws";
+    const WS_SERVER   = "ws://localhost:8000/ws";
+    const HTTP_SERVER = "http://localhost:8000";
     let ws = null;
+    let currentTraceId = null;
 
     function loadHighStress() {
       document.getElementById("heart_rate").value = 105;
@@ -277,16 +312,21 @@
       btn.disabled = true;
       box.style.display = "none";
       disc.style.display = "none";
+      document.getElementById("feedbackRow").style.display = "none";
+      document.getElementById("feedbackMsg").style.display = "none";
+      document.getElementById("thumbsUp").className = "btn-feedback";
+      document.getElementById("thumbsDown").className = "btn-feedback";
       // clear fields
       document.getElementById("summaryVal").textContent = "";
       document.getElementById("suggestionVal").textContent = "";
       document.getElementById("whyVal").textContent = "";
       document.getElementById("categoryWrap").innerHTML = "";
+      currentTraceId = null;
       setStatus("connecting", "Connecting to CalmLoop server…");
 
       if (ws) { ws.close(); }
 
-      ws = new WebSocket(SERVER);
+      ws = new WebSocket(WS_SERVER);
 
       ws.onopen = () => {
         setStatus("connecting", "Connected — sending biometrics…");
@@ -319,6 +359,11 @@
           document.getElementById("suggestionVal").textContent = msg.suggestion || "";
           document.getElementById("whyVal").textContent = msg.why || "";
 
+          currentTraceId = msg.trace_id || null;
+          if (currentTraceId) {
+            document.getElementById("feedbackRow").style.display = "flex";
+          }
+
           box.style.display = "block";
           disc.style.display = "block";
           btn.disabled = false;
@@ -339,6 +384,24 @@
       ws.onclose = () => {
         if (btn.disabled) btn.disabled = false;
       };
+    }
+
+    async function sendFeedback(rating) {
+      if (!currentTraceId) return;
+
+      document.getElementById("thumbsUp").className   = "btn-feedback" + (rating === 1 ? " selected-up"   : "");
+      document.getElementById("thumbsDown").className = "btn-feedback" + (rating === 0 ? " selected-down" : "");
+
+      try {
+        await fetch(`${HTTP_SERVER}/feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ trace_id: currentTraceId, rating }),
+        });
+        document.getElementById("feedbackMsg").style.display = "inline";
+      } catch (_) {
+        // silently ignore if server is down
+      }
     }
   </script>
 </body>
