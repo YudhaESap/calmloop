@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalmLoop — Wearable Simulator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 32px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      color: #1a202c;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #718096;
+      margin-bottom: 28px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #2d3748;
+      background: #f7fafc;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #fff;
+    }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: #667eea; color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #4a5568; margin-top: 8px; }
+
+    .status-bar {
+      margin-top: 20px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: none;
+    }
+
+    .status-bar.calm    { background: #c6f6d5; color: #276749; display: block; }
+    .status-bar.stressed { background: #fed7d7; color: #9b2c2c; display: block; }
+    .status-bar.connecting { background: #ebf4ff; color: #2b6cb0; display: block; }
+
+    .response-box {
+      margin-top: 16px;
+      background: #f7fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 80px;
+      font-size: 0.9rem;
+      color: #2d3748;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .disclaimer {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: #a0aec0;
+      text-align: center;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: currentColor;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🌀 CalmLoop</h1>
+    <p class="subtitle">Wearable Simulator — send biometric data to your local agent</p>
+
+    <div class="row">
+      <div class="field">
+        <label>Heart Rate (bpm)</label>
+        <input type="number" id="heart_rate" value="72" min="40" max="200" />
+      </div>
+      <div class="field">
+        <label>HRV (ms)</label>
+        <input type="number" id="hrv" value="55" min="10" max="120" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Mood</label>
+        <select id="mood">
+          <option>happy</option>
+          <option selected>neutral</option>
+          <option>anxious</option>
+          <option>sad</option>
+          <option>frustrated</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Energy</label>
+        <select id="energy">
+          <option>high</option>
+          <option selected>moderate</option>
+          <option>low</option>
+          <option>exhausted</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Stress</label>
+        <select id="stress">
+          <option selected>low</option>
+          <option>moderate</option>
+          <option>high</option>
+          <option>severe</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sleep</label>
+        <select id="sleep">
+          <option>great</option>
+          <option selected>good</option>
+          <option>poor</option>
+          <option>terrible</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="sendBtn" onclick="sendData()">Send to Agent ▶</button>
+    <button class="btn btn-secondary" onclick="loadHighStress()">Load High-Stress Preset</button>
+
+    <div class="status-bar" id="statusBar"></div>
+    <div class="response-box" id="responseBox"></div>
+    <p class="disclaimer" id="disclaimer" style="display:none">
+      ⚠️ This is general wellness support, not medical advice.
+    </p>
+  </div>
+
+  <script>
+    const SERVER = "ws://localhost:8000/ws";
+    let ws = null;
+
+    function loadHighStress() {
+      document.getElementById("heart_rate").value = 105;
+      document.getElementById("hrv").value = 28;
+      document.getElementById("mood").value = "anxious";
+      document.getElementById("energy").value = "low";
+      document.getElementById("stress").value = "high";
+      document.getElementById("sleep").value = "poor";
+    }
+
+    function setStatus(type, msg) {
+      const bar = document.getElementById("statusBar");
+      bar.className = "status-bar " + type;
+      bar.innerHTML = `<span class="dot"></span>${msg}`;
+    }
+
+    function sendData() {
+      const payload = {
+        heart_rate: parseFloat(document.getElementById("heart_rate").value),
+        hrv:        parseFloat(document.getElementById("hrv").value),
+        mood:       document.getElementById("mood").value,
+        energy:     document.getElementById("energy").value,
+        stress:     document.getElementById("stress").value,
+        sleep:      document.getElementById("sleep").value,
+      };
+
+      const btn = document.getElementById("sendBtn");
+      const box = document.getElementById("responseBox");
+      const disc = document.getElementById("disclaimer");
+
+      btn.disabled = true;
+      box.style.display = "none";
+      box.textContent = "";
+      disc.style.display = "none";
+      setStatus("connecting", "Connecting to CalmLoop server…");
+
+      if (ws) { ws.close(); }
+
+      ws = new WebSocket(SERVER);
+
+      ws.onopen = () => {
+        setStatus("connecting", "Connected — sending biometrics…");
+        ws.send(JSON.stringify(payload));
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+
+        if (msg.type === "status") {
+          if (msg.stressed) {
+            setStatus("stressed", "Elevated stress detected — generating response…");
+          } else {
+            setStatus("calm", "Biometrics look calm. No intervention needed.");
+            btn.disabled = false;
+          }
+        }
+
+        if (msg.type === "chunk") {
+          box.style.display = "block";
+          box.textContent += msg.text;
+        }
+
+        if (msg.type === "done") {
+          disc.style.display = "block";
+          btn.disabled = false;
+          ws.close();
+        }
+
+        if (msg.type === "error") {
+          setStatus("stressed", "Error: " + msg.message);
+          btn.disabled = false;
+        }
+      };
+
+      ws.onerror = () => {
+        setStatus("stressed", "Could not connect. Is the server running? (python server.py)");
+        btn.disabled = false;
+      };
+
+      ws.onclose = () => {
+        if (btn.disabled) btn.disabled = false;
+      };
+    }
+  </script>
+</body>
+</html>
